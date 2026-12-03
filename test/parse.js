@@ -230,3 +230,24 @@ test('ANSI-C quoting stays linear on an unterminated string', function (t) {
 
 	t.end();
 });
+
+test('parse: unicode whitespace is not a word separator', function (t) {
+	// bash/POSIX split unquoted words on space, tab, and newline only
+	t.same(parse('a\u00A0b'), ['a\u00A0b'], 'NBSP is not a separator');
+	t.same(parse('a\u1680b'), ['a\u1680b'], 'ogham space mark is not a separator');
+	t.same(parse('a\u2003b'), ['a\u2003b'], 'em space is not a separator');
+	t.same(parse('a\u2028b'), ['a\u2028b'], 'line separator is not a separator');
+	t.same(parse('a\u2029b'), ['a\u2029b'], 'paragraph separator is not a separator');
+	t.same(parse('a\u202Fb'), ['a\u202Fb'], 'narrow NBSP is not a separator');
+	t.same(parse('a\u205Fb'), ['a\u205Fb'], 'medium mathematical space is not a separator');
+	t.same(parse('a\u3000b'), ['a\u3000b'], 'ideographic space is not a separator');
+	t.same(parse('a\uFEFFb'), ['a\uFEFFb'], 'BOM is not a separator');
+	t.same(parse('rm my\u3000file'), ['rm', 'my\u3000file'], 'a path keeps its ideographic space');
+	t.same(parse(quote(['a\u3000b'])), ['a\u3000b'], 'quote/parse round-trips an ideographic space');
+	t.same(parse('a b\tc\nd'), ['a', 'b', 'c', 'd'], 'space, tab, and newline still separate words');
+	// CR/VT/FF stay separators so existing CRLF input keeps splitting
+	t.same(parse('a\r\nb'), ['a', 'b'], 'CRLF still separates words');
+	t.same(parse(' \u00A0a\u00A0'), ['\u00A0a\u00A0'], 'a leading ASCII space is skipped; NBSP is kept');
+
+	t.end();
+});
