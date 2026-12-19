@@ -50,7 +50,7 @@ var startsWithToken = new RegExp('^' + TOKEN);
  * @param {RegExp} r
  */
 function matchAll(s, r) {
-	var origIndex = r.lastIndex;
+	r.lastIndex = 0; // `r` is reused across calls, and a throw in `exec` can leave `lastIndex` set
 
 	var matches = [];
 	var matchObj;
@@ -62,7 +62,7 @@ function matchAll(s, r) {
 		}
 	}
 
-	r.lastIndex = origIndex;
+	r.lastIndex = 0;
 
 	return matches;
 }
@@ -126,6 +126,9 @@ function closesAnsiC(s, i) {
 	return !!(/** @type {RegExpExecArray} */ (ansiCAt.exec(s)))[1];
 }
 
+var chunkerBS = ''; // the escape char `chunker` was built for
+var chunker = /(?:)/g;
+
 /**
  * @param {string} string
  * @param {Env} [env]
@@ -138,14 +141,17 @@ function parseInternal(string, env, opts) {
 	}
 	var BS = opts.escape || '\\';
 	var ifs = opts.splitUnquoted === true ? ' \t\n' : (typeof opts.splitUnquoted === 'string' ? opts.splitUnquoted : '');
-	var BAREWORD = '(\\' + BS + '[\'"$\\' + BS + META + ']|\\$\\$|\\$(?!' + ANSI_C_QUOTE.slice(2) + ')|[^\\s\'"$' + META + '])+';
-	var DOUBLE_QUOTE = '"(?:\\' + BS + '[\\s\\S]|[^"\\' + BS + '])*"';
+	if (BS !== chunkerBS) { // the chunker only depends on the escape char, so reuse it
+		var BAREWORD = '(\\' + BS + '[\'"$\\' + BS + META + ']|\\$\\$|\\$(?!' + ANSI_C_QUOTE.slice(2) + ')|[^\\s\'"$' + META + '])+';
+		var DOUBLE_QUOTE = '"(?:\\' + BS + '[\\s\\S]|[^"\\' + BS + '])*"';
 
-	var chunker = new RegExp([
-		'(' + CONTROL + ')', // control chars
-		'#[^\\n]*', // a comment, which runs to the end of its line
-		'(' + ANSI_C_QUOTE + '|' + BAREWORD + '|' + DOUBLE_QUOTE + '|' + SINGLE_QUOTE + ')+'
-	].join('|'), 'g');
+		chunker = new RegExp([
+			'(' + CONTROL + ')', // control chars
+			'#[^\\n]*', // a comment, which runs to the end of its line
+			'(' + ANSI_C_QUOTE + '|' + BAREWORD + '|' + DOUBLE_QUOTE + '|' + SINGLE_QUOTE + ')+'
+		].join('|'), 'g');
+		chunkerBS = BS;
+	}
 
 	var matches = matchAll(string, chunker);
 
