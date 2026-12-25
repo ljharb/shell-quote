@@ -33,7 +33,6 @@ var ANSI_C_QUOTE = '\\$\'' + ANSI_C_BODY + '\'';
 var ansiCAt = new RegExp('\\$\'' + ANSI_C_BODY + '(?:(\')|\\\\?$)', 'g');
 var ANSI_C_LETTERS = 'abeEfnrtv';
 var ANSI_C_CHARS = '\x07\b\x1B\x1B\f\n\r\t\v';
-var hash = /^#$/;
 
 var SQ = /** @type {const} */ ("'");
 var DQ = /** @type {const} */ ('"');
@@ -144,6 +143,7 @@ function parseInternal(string, env, opts) {
 
 	var chunker = new RegExp([
 		'(' + CONTROL + ')', // control chars
+		'#[^\\n]*', // a comment, which runs to the end of its line
 		'(' + ANSI_C_QUOTE + '|' + BAREWORD + '|' + DOUBLE_QUOTE + '|' + SINGLE_QUOTE + ')+'
 	].join('|'), 'g');
 
@@ -156,12 +156,10 @@ function parseInternal(string, env, opts) {
 		env = {};
 	}
 
-	var commented = false;
-
 	return matches.map(function (match) {
 		var s = match[0];
-		if (!s || commented) {
-			return void undefined;
+		if (s.charAt(0) === '#') {
+			return { comment: s.slice(1) };
 		}
 		if (controlRE.test(s)) {
 			return /** @type {ControlOperator} */ ({ op: s });
@@ -290,9 +288,6 @@ function parseInternal(string, env, opts) {
 				sawQuote = true;
 			} else if (controlRE.test(c)) {
 				return /** @type {ControlOperator} */ ({ op: s });
-			} else if (hash.test(c) && i === 0) {
-				commented = true;
-				return /** @type {const} */ ([{ comment: string.slice(match.index + 1) }]);
 			} else if (c === BS) {
 				esc = true;
 			} else if (c === DS && s.charAt(i + 1) === SQ && closesAnsiC(s, i)) {
@@ -342,9 +337,6 @@ function parseInternal(string, env, opts) {
 
 		return out;
 	}).reduce(function (prev, arg) { // finalize parsed arguments
-		if (typeof arg === 'undefined') {
-			return prev;
-		}
 		/** @type {ParseEntry[]} */ ([]).concat(arg).forEach(function (entry) {
 			prev[prev.length] = entry;
 		});

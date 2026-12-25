@@ -123,6 +123,9 @@ output:
 [ 'beep', { op: '>' }, 'boop', { comment: ' > kaboom' } ]
 ```
 
+As in a shell, a `#` only starts a comment at the beginning of a word,
+and the comment ends at the end of its line.
+
 # methods
 
 ```js
