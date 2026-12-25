@@ -164,6 +164,13 @@ do not wrap it in additional quotes or embed it in `eval '...'`.
 Re-quoting the output (for example, placing it inside single quotes)
 turns its backslash escapes into literal characters and corrupts the value.
 
+A `{ comment }` comments out everything after it on the same line,
+including any later entries of `args`.
+Do not append anything to output that contains a comment, even the output of another `quote` call:
+the comment swallows its opening quote,
+so a line terminator in the appended text can end the comment and let the rest run as shell input.
+If you need to add arguments to the output of `parse`, remove any `{ comment }` entries first.
+
 ## parse(cmd, env={})
 
 Return an array of arguments from the quoted string `cmd`.
