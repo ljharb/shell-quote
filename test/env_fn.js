@@ -52,3 +52,21 @@ test('functional env: an object containing any line terminator is inserted whole
 
 	t.end();
 });
+
+test('functional env: an object in a word with a glob is its own entry', function (t) {
+	var obj = { op: '@@' };
+	/** @param {string} key */
+	function env(key) { return key === 'S' ? ' p:q ' : obj; }
+	/** @param {string} pattern */
+	function glob(pattern) { return { op: 'glob', pattern: pattern }; }
+
+	t.same(parse('*$X', env), [glob('*'), obj], 'after a glob');
+	t.same(parse('a${X}*', env), ['a', obj, glob('*')], 'before a glob; text without a glob is a string');
+	t.same(parse('*"b $X c"?', env), [glob('*b '), obj, glob(' c?')], 'in quotes, between globs');
+	t.same(parse('"$X"$X*', env), [obj, obj, glob('*')], 'adjacent objects before a glob');
+	t.same(parse('*$X$S?', env, { splitUnquoted: true }), [glob('*'), obj, 'p:q', glob('?')], 'with `splitUnquoted`');
+	t.same(parse('$X$S*', env, { splitUnquoted: ': ' }), [obj, 'p', 'q', glob('*')], 'with a custom IFS');
+	t.same(parse('""$X""', env), [obj], 'empty quotes next to an object add nothing');
+
+	t.end();
+});

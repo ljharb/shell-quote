@@ -192,6 +192,7 @@ function parseInternal(string, env, opts) {
 		/** @type {number | null} */
 		var pendingNw = null;
 		var isGlob = false;
+		var sawObject = false; // whether the current field already has an object from `env`
 		/** @type {number} */
 		var i;
 
@@ -242,22 +243,40 @@ function parseInternal(string, env, opts) {
 		}
 
 		function pushWord() {
-			words[words.length] = isGlob ? /** @type {GlobPattern} */ ({ op: 'glob', pattern: out }) : out;
+			if (out !== '' || !sawObject) {
+				words[words.length] = isGlob ? /** @type {GlobPattern} */ ({ op: 'glob', pattern: out }) : out;
+			}
 			out = '';
 			isGlob = false;
+			sawObject = false;
 		}
 
 		function flushRun() {
 			if (pendingNw === null) {
 				return;
 			}
-			if (pendingNw > 0 || out !== '') {
+			if (pendingNw > 0 || out !== '' || sawObject) {
 				pushWord();
 			}
 			for (var fe = 1; fe < pendingNw; fe += 1) {
 				words[words.length] = '';
 			}
 			pendingNw = null;
+		}
+
+		/** @param {string} value */
+		function append(value) {
+			flushRun();
+			if (!startsWithToken.test(value)) {
+				out += value;
+				return;
+			}
+			// an object from `env` is never split, and is always its own entry
+			if (out !== '') {
+				pushWord();
+			}
+			words[words.length] = value;
+			sawObject = true;
 		}
 
 		for (i = 0; i < s.length; i++) {
@@ -284,7 +303,7 @@ function parseInternal(string, env, opts) {
 							out += BS + c;
 						}
 					} else if (c === DS) {
-						out += parseEnvVar();
+						append(parseEnvVar());
 					} else {
 						out += c;
 					}
@@ -303,9 +322,8 @@ function parseInternal(string, env, opts) {
 				i = ansiCAt.lastIndex - 1;
 			} else if (c === DS) {
 				var value = parseEnvVar();
-				if (!ifs || startsWithToken.test(value)) { // an object from `env` is never split
-					flushRun();
-					out += value;
+				if (!ifs || startsWithToken.test(value)) {
+					append(value);
 				} else {
 					for (var vi = 0; vi < value.length; vi += 1) {
 						var vc = value.charAt(vi);
@@ -343,21 +361,7 @@ module.exports = function parse(s, env, opts) {
 	if (typeof env !== 'function') {
 		return mapped;
 	}
-	return mapped.reduce(function (acc, s) {
-		if (typeof s === 'object') {
-			acc[acc.length] = s;
-			return acc;
-		}
-		var xs = s.split(RegExp('(' + TOKEN + '[\\s\\S]*?' + TOKEN + ')', 'g'));
-		if (xs.length === 1) {
-			acc[acc.length] = xs[0];
-			return acc;
-		}
-		xs.filter(Boolean).forEach(function (x) {
-			acc[acc.length] = startsWithToken.test(x)
-				? JSON.parse(x.split(TOKEN)[1])
-				: x;
-		});
-		return acc;
-	}, /** @type {ParseEntry[]} */ ([]));
+	return mapped.map(function (entry) {
+		return typeof entry === 'string' && startsWithToken.test(entry) ? JSON.parse(entry.split(TOKEN)[1]) : entry;
+	});
 };
