@@ -38,3 +38,17 @@ test('splitUnquoted: an object from a functional env is never split', function (
 
 	t.end();
 });
+
+test('functional env: an object containing any line terminator is inserted whole', function (t) {
+	// `JSON.stringify` escapes `\n` and `\r`, but not U+2028 or U+2029
+	['\n', '\r', '\u2028', '\u2029'].forEach(function (terminator) {
+		var obj = { op: 'glob', pattern: 'a' + terminator + 'b' };
+		function env() { return obj; }
+		var name = escape(terminator);
+
+		t.same(parse('$X', env), [obj], name);
+		t.same(parse('a${X}b$X', env), ['a', obj, 'b', obj], name + ', with adjacent text and a second object');
+	});
+
+	t.end();
+});

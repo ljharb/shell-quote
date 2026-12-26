@@ -356,7 +356,7 @@ module.exports = function parse(s, env, opts) {
 			acc[acc.length] = s;
 			return acc;
 		}
-		var xs = s.split(RegExp('(' + TOKEN + '.*?' + TOKEN + ')', 'g'));
+		var xs = s.split(RegExp('(' + TOKEN + '[\\s\\S]*?' + TOKEN + ')', 'g'));
 		if (xs.length === 1) {
 			acc[acc.length] = xs[0];
 			return acc;
