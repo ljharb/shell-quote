@@ -271,3 +271,23 @@ test('parse: unicode whitespace is not a word separator', function (t) {
 
 	t.end();
 });
+
+test('a throw while matching does not affect the next parse', function (t) {
+	// `toString` throws on the second match, like a regex stack overflow on a huge string would
+	var calls = 0;
+	var throwsLater = {
+		toString: function () {
+			calls += 1;
+			if (calls > 1) {
+				throw new RangeError('mid-match');
+			}
+			return 'echo hi';
+		}
+	};
+	t['throws'](function () { parse(throwsLater); }, RangeError, 'throws on the second match');
+	t.equal(calls, 2, 'the first match succeeded');
+
+	t.same(parse('echo hi there'), ['echo', 'hi', 'there'], 'the next parse starts at the beginning');
+
+	t.end();
+});
