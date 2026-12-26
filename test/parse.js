@@ -178,6 +178,26 @@ test('splitUnquoted: a string value is a custom IFS (#1)', function (t) {
 	t.end();
 });
 
+test('splitUnquoted: each field of a word with a glob is kept', function (t) {
+	var opts = { splitUnquoted: true };
+	/** @param {string} pattern */
+	function glob(pattern) { return { op: 'glob', pattern: pattern }; }
+
+	t.same(parse('rm $T/*.js', { T: 'src lib' }, opts), ['rm', 'src', glob('lib/*.js')], 'a glob after an expansion');
+	t.same(parse('ls *$T', { T: 'c d' }, opts), ['ls', glob('*c'), 'd'], 'a glob before an expansion');
+	t.same(parse('*$T?', { T: 'c d e' }, opts), [glob('*c'), 'd', glob('e?')], 'a glob on both sides');
+	t.same(parse('$S*', { S: 'c ' }, opts), ['c', glob('*')], 'trailing whitespace closes the field before the glob');
+	t.same(parse('*$S', { S: ' c' }, opts), [glob('*'), 'c'], 'leading whitespace closes the glob');
+	t.same(parse('*$S', { S: ' ' }, opts), [glob('*')], 'an all-whitespace expansion adds no field');
+	t.same(parse('*$V', { V: '::b' }, { splitUnquoted: ':' }), [glob('*'), '', 'b'], 'an empty field after a glob is not a glob');
+	t.same(parse('$V*', { V: ':a:' }, { splitUnquoted: ':' }), ['', 'a', glob('*')], 'custom IFS, before a glob');
+	t.same(parse('*$V', { V: 'a::' }, { splitUnquoted: ':' }), [glob('*a'), ''], 'custom IFS, with trailing delimiters');
+	t.same(parse('"$T"*', { T: 'c d' }, opts), [glob('c d*')], 'a quoted expansion is not split');
+	t.same(parse('$T*', { T: 'c d' }), [glob('c d*')], 'without the option, the word is one glob');
+
+	t.end();
+});
+
 test('parse stays linear in token count (GHSA-395f-4hp3-45gv)', function (t) {
 	// the old concat-in-reduce finalizer was O(n^2): this many tokens took
 	// ~minutes, so under the unfixed code this test hangs rather than passes

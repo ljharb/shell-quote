@@ -186,7 +186,7 @@ function parseInternal(string, env, opts) {
 		var quote = false;
 		var esc = false;
 		var out = '';
-		/** @type {string[]} */
+		/** @type {(string | GlobPattern)[]} */
 		var words = [];
 		var sawQuote = false;
 		/** @type {number | null} */
@@ -241,21 +241,21 @@ function parseInternal(string, env, opts) {
 			return getVar(/** @type {NonNullable<typeof env>} */ (env), '', varname);
 		}
 
+		function pushWord() {
+			words[words.length] = isGlob ? /** @type {GlobPattern} */ ({ op: 'glob', pattern: out }) : out;
+			out = '';
+			isGlob = false;
+		}
+
 		function flushRun() {
 			if (pendingNw === null) {
 				return;
 			}
-			if (pendingNw === 0) {
-				if (out !== '') {
-					words[words.length] = out;
-					out = '';
-				}
-			} else {
-				words[words.length] = out;
-				out = '';
-				for (var fe = 1; fe < pendingNw; fe += 1) {
-					words[words.length] = '';
-				}
+			if (pendingNw > 0 || out !== '') {
+				pushWord();
+			}
+			for (var fe = 1; fe < pendingNw; fe += 1) {
+				words[words.length] = '';
 			}
 			pendingNw = null;
 		}
@@ -324,25 +324,11 @@ function parseInternal(string, env, opts) {
 			}
 		}
 
-		if (isGlob) {
-			return /** @type {GlobPattern} */ ({ op: 'glob', pattern: out });
+		flushRun();
+		if (out !== '' || !ifs || (sawQuote && words.length === 0)) {
+			pushWord();
 		}
-
-		if (ifs) {
-			if (pendingNw !== null && pendingNw > 0) {
-				words[words.length] = out;
-				out = '';
-				for (var te = 1; te < pendingNw; te += 1) {
-					words[words.length] = '';
-				}
-			}
-			if (out !== '' || (sawQuote && words.length === 0)) {
-				words[words.length] = out;
-			}
-			return words;
-		}
-
-		return out;
+		return words;
 	}).reduce(function (prev, arg) { // finalize parsed arguments
 		/** @type {ParseEntry[]} */ ([]).concat(arg).forEach(function (entry) {
 			prev[prev.length] = entry;
