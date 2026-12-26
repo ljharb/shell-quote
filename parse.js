@@ -297,7 +297,8 @@ function parseInternal(string, env, opts) {
 				i = ansiCAt.lastIndex - 1;
 			} else if (c === DS) {
 				var value = parseEnvVar();
-				if (!ifs) {
+				if (!ifs || startsWithToken.test(value)) { // an object from `env` is never split
+					flushRun();
 					out += value;
 				} else {
 					for (var vi = 0; vi < value.length; vi += 1) {
