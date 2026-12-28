@@ -225,7 +225,8 @@ parses as:
 The here-document operators (`<<` and `<<-`) are emitted like any other operator,
 followed by the delimiter word.
 The here-document body is not recognized:
-a newline is whitespace to `parse`,
+a newline is whitespace to `parse`
+(except after a backslash, which continues the line),
 so the lines after the command are parsed as ordinary tokens,
 subject to quoting, comments, globs, and variable expansion.
 

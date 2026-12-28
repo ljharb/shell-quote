@@ -116,6 +116,33 @@ test('an escaped backslash does not escape the character after it', function (t)
 	t.end();
 });
 
+test('an unquoted backslash-newline is a line continuation', function (t) {
+	var env = { F: 'f', FOO: 'foo' };
+
+	t.same(parse('a\\\nb'), ['ab'], 'joins the two halves of a word');
+	t.same(parse('a \\\n b'), ['a', 'b'], 'between words, adds no empty word');
+	t.same(parse('\\\n'), [], 'alone, is nothing');
+	t.same(parse('x\\\n"y"'), ['xy'], 'joins a bare word to a quoted one');
+	t.same(parse('a\\\\\nb'), ['a\\', 'b'], 'an escaped backslash does not escape the newline after it');
+	t.same(parse('a |\\\n| b'), ['a', { op: '||' }, 'b'], 'joins the two halves of an operator');
+	t.same(parse('$F\\\nOO ${F\\\nOO} $\\\nFOO', env), ['foo', 'foo', 'foo'], 'joins a variable name');
+	t.same(parse('$\\\n\'a\\tb\''), ['a\tb'], 'joins the start of an ANSI-C quote');
+
+	t.same(parse('a\\\n#b'), ['a#b'], 'a `#` that continues a word is not a comment');
+	t.same(parse('a \\\n\\\n#b'), ['a', { comment: 'b' }], 'a `#` that starts a word is a comment');
+	t.same(parse('a #b\\\nc'), ['a', { comment: 'b\\' }, 'c'], 'a comment is not continued');
+	t.same(parse('#it\'s\na\\\nb \'c\''), [{ comment: 'it\'s' }, 'ab', 'c'], 'a quote in a comment is not a quote');
+	t.same(parse('\'a\\\nb\''), ['a\\\nb'], 'single quotes keep both characters');
+	t.same(parse('$\'a\\\nb\''), ['a\\\nb'], 'ANSI-C quotes keep both characters');
+	t.same(parse('$$\'a\\\nb\\\''), ['a\\\nb\\'], 'a quote after `$$` is a single quote');
+
+	t.same(parse('a^\nb', {}, { escape: '^' }), ['ab'], 'a custom escape character works the same way');
+	t.same(parse('a\\\nb', {}, { escape: '^' }), ['a\\', 'b'], 'a backslash is ordinary with a custom escape');
+	t.same(parse('a$F\\\nOO', { FOO: '1 2' }, { splitUnquoted: true }), ['a1', '2'], 'works with `splitUnquoted`');
+
+	t.end();
+});
+
 test('double-quoted strings stay linear with a custom escape', function (t) {
 	// a double-quote pattern that ignores the custom escape rescans to the end at every `"`
 	var input = new Array(1e5 + 1).join('\\"');

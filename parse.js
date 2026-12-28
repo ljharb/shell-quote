@@ -128,6 +128,7 @@ function closesAnsiC(s, i) {
 
 var chunkerBS = ''; // the escape char `chunker` was built for
 var chunker = /(?:)/g;
+var continuable = /(?:)/g; // whatever can hold an escaped newline: comments, quotes, and escapes
 
 /**
  * @param {string} string
@@ -150,7 +151,22 @@ function parseInternal(string, env, opts) {
 			'#[^\\n]*', // a comment, which runs to the end of its line
 			'(' + ANSI_C_QUOTE + '|' + BAREWORD + '|' + DOUBLE_QUOTE + '|' + SINGLE_QUOTE + ')+'
 		].join('|'), 'g');
+		continuable = new RegExp([
+			'(^|[\\n\\r\\v\\f' + META + '])(?:\\' + BS + '\\n)*(#[^\\n]*)', // a comment, only at the start of a word
+			'\\$\\$|' + ANSI_C_QUOTE + '|' + DOUBLE_QUOTE + '|' + SINGLE_QUOTE,
+			'\\' + BS + '[\\s\\S]'
+		].join('|'), 'g');
 		chunkerBS = BS;
+	}
+
+	// like a shell, remove line continuations before looking for words and operators
+	if (typeof string === 'string' && string.indexOf(BS + '\n') >= 0) {
+		string = string.replace(continuable, function (m, before, comment) {
+			if (comment) {
+				return before + comment;
+			}
+			return m === BS + '\n' ? '' : m;
+		});
 	}
 
 	var matches = matchAll(string, chunker);
