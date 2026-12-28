@@ -99,3 +99,16 @@ test('`$_` followed by name characters is a longer variable name', function (t) 
 
 	t.end();
 });
+
+test('an unbraced positional parameter is a single digit', function (t) {
+	var env = { 0: 'sh', 1: 'x', 2: 'y', 10: 'ten', '1abc': 'no' };
+	t.same(parse('$1abc', env), ['xabc'], 'the name ends after the digit');
+	t.same(parse('a$2b', env), ['ayb'], 'in the middle of a word');
+	t.same(parse('"$10"', env), ['x0'], 'a second digit is literal');
+	t.same(parse('$12', env), ['x2'], 'two digits');
+	t.same(parse('$1$2', env), ['xy'], 'two parameters in a row');
+	t.same(parse('$0abc', env), ['shabc'], '`$0` is also a single digit');
+	t.same(parse('${10}', env), ['ten'], 'braces allow more than one digit');
+
+	t.end();
+});

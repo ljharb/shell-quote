@@ -246,8 +246,8 @@ function parseInternal(string, env, opts) {
 				varend -= 1;
 				varname = s.slice(i, varend);
 				i = varend;
-			} else if ((/[*@#?$!-]/).test(char)) {
-				varname = char;
+			} else if ((/[*@#?$!\d-]/).test(char)) {
+				varname = char; // like a shell, an unbraced positional parameter is a single digit
 			} else {
 				var slicedFromI = s.slice(i);
 				varend = slicedFromI.match(/[^\w\d_]/);
