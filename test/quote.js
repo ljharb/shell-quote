@@ -87,14 +87,6 @@ test('quote ops', function (t) {
 	t.end();
 });
 
-test('quote windows paths', { skip: 'breaking change, disabled until 2.x' }, function (t) {
-	var path = 'C:\\projects\\node-shell-quote\\index.js';
-
-	t.equal(quote([path, 'b', 'c d']), 'C:\\projects\\node-shell-quote\\index.js b \'c d\'');
-
-	t.end();
-});
-
 test("chars for windows paths don't break out", function (t) {
 	var x = '`:\\a\\b';
 	t.equal(quote([x]), "'`:\\a\\b'");
