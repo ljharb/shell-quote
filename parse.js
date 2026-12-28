@@ -37,6 +37,7 @@ var ANSI_C_CHARS = '\x07\b\x1B\x1B\f\n\r\t\v';
 var SQ = /** @type {const} */ ("'");
 var DQ = /** @type {const} */ ('"');
 var DS = /** @type {const} */ ('$');
+var BT = /** @type {const} */ ('`');
 
 var TOKEN = '';
 var mult = /** @type {const} */ (0x100000000); // Math.pow(16, 8);
@@ -129,6 +130,7 @@ function closesAnsiC(s, i) {
 var chunkerBS = ''; // the escape char `chunker` was built for
 var chunker = /(?:)/g;
 var continuable = /(?:)/g; // whatever can hold an escaped newline: comments, quotes, and escapes
+var escapes = /(?:)/g; // captures any escape but an escaped newline
 
 /**
  * @param {string} string
@@ -156,6 +158,7 @@ function parseInternal(string, env, opts) {
 			'\\$\\$|' + ANSI_C_QUOTE + '|' + DOUBLE_QUOTE + '|' + SINGLE_QUOTE,
 			'\\' + BS + '[\\s\\S]'
 		].join('|'), 'g');
+		escapes = new RegExp('(\\' + BS + '[^\\n])|\\' + BS + '\\n', 'g');
 		chunkerBS = BS;
 	}
 
@@ -165,7 +168,7 @@ function parseInternal(string, env, opts) {
 			if (comment) {
 				return before + comment;
 			}
-			return m === BS + '\n' ? '' : m;
+			return m.charAt(0) === DQ || m === BS + '\n' ? m.replace(escapes, '$1') : m;
 		});
 	}
 
@@ -192,7 +195,8 @@ function parseInternal(string, env, opts) {
 		// 1. inside single quotes, all characters are printed literally.
 		// 2. inside double quotes, all characters are printed literally
 		//    except variables prefixed by '$' and backslashes followed by
-		//    either a double quote or another backslash.
+		//    a double quote, a backtick, '$', or another backslash. A
+		//    backslash followed by a newline has already been removed.
 		// 3. outside of any quotes, backslashes are treated as escape
 		//    characters and not printed (unless they are themselves escaped)
 		// 4. quote context can switch mid-token if there is no whitespace
@@ -313,7 +317,7 @@ function parseInternal(string, env, opts) {
 					if (c === BS) {
 						i += 1;
 						c = s.charAt(i);
-						if (c === DQ || c === BS || c === DS) {
+						if (c === DQ || c === BS || c === DS || c === BT) {
 							out += c;
 						} else {
 							out += BS + c;

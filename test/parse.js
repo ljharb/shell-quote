@@ -68,6 +68,20 @@ test('single quotes are literal', function (t) {
 	t.end();
 });
 
+test('backslash escapes inside double quotes', function (t) {
+	t.same(parse('"a \\` b"'), ['a ` b'], 'an escaped backtick is a plain backtick');
+	t.same(parse('"a\\\nb"'), ['ab'], 'a backslash-newline is removed');
+	t.same(parse('"\\\n"'), [''], 'only a backslash-newline is an empty string');
+	t.same(parse('"a\nb"'), ['a\nb'], 'a newline without a backslash is kept');
+	t.same(parse('"a\\\\\nb"'), ['a\\\nb'], 'an escaped backslash does not escape the newline after it');
+	t.same(parse('"\\a\\*\\\'\\!"'), ['\\a\\*\\\'\\!'], 'a backslash before any other character is kept');
+	t.same(parse("'a\\`b\\\nc'"), ['a\\`b\\\nc'], 'single quotes keep the backslashes');
+	t.same(parse('"a^`b^\nc"', {}, { escape: '^' }), ['a`bc'], 'a custom escape character works the same way');
+	t.same(parse(quote(["it's `x`"])), ["it's `x`"], 'quote/parse round-trips a backtick with a single quote');
+
+	t.end();
+});
+
 test('escaped glob characters are literal', function (t) {
 	t.same(parse('\\*'), ['*'], 'an escaped `*` is a plain string, not a glob');
 	t.same(parse('\\?'), ['?'], 'an escaped `?` is a plain string, not a glob');
@@ -112,6 +126,20 @@ test('an escaped backslash does not escape the character after it', function (t)
 		['dir', 'C:\\Program Files\\'],
 		'with a custom escape, a backslash before a closing `"` is literal'
 	);
+
+	t.end();
+});
+
+test('a backslash-newline inside a variable reference inside double quotes', function (t) {
+	var env = { F: 'f', FOO: 'foo' };
+
+	t.same(parse('"$F\\\nOO"', env), ['foo'], 'in the middle of the name');
+	t.same(parse('"$\\\nFOO"', env), ['foo'], 'before the name');
+	t.same(parse('"${F\\\nOO}"', env), ['foo'], 'in the middle of a name in braces');
+	t.same(parse('"$\\\n{FOO}"', env), ['foo'], 'before the opening brace');
+	t.same(parse('"$F^\nOO"', env, { escape: '^' }), ['foo'], 'with a custom escape character');
+	t.same(parse('"$F\\\\\nOO"', env), ['f\\\nOO'], 'an escaped backslash does not escape the newline after it');
+	t.same(parse('"\\$F\\\nOO"', env), ['$FOO'], 'an escaped `$` is still literal');
 
 	t.end();
 });
