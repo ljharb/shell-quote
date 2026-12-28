@@ -5,6 +5,30 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.0.0/)
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [v1.12.1](https://github.com/ljharb/shell-quote/compare/v1.12.0...v1.12.1) - 2026-12-27
+
+### Fixed
+
+- [Fix] `parse`: a comment ends at the end of its line [`#39`](https://github.com/ljharb/shell-quote/issues/39)
+
+### Commits
+
+- [actions] update workflows [`2526cda`](https://github.com/ljharb/shell-quote/commit/2526cda5f3473eee235143427121d7abbfc2aeb2)
+- [Fix] `parse`: do not put an object returned by `env` inside a glob pattern [`cbef320`](https://github.com/ljharb/shell-quote/commit/cbef32023bc6a04aa2f929822158565a0eb33069)
+- [Fix] `parse`: `splitUnquoted`: keep every field of a word that contains a glob [`41ce222`](https://github.com/ljharb/shell-quote/commit/41ce222a9a6d02fcda64d44a303f44a083de011b)
+- [Fix] `parse`: treat an unquoted backslash-newline as a line continuation [`d571bb9`](https://github.com/ljharb/shell-quote/commit/d571bb90203403f799e76170af0716acf78f71e8)
+- [Fix] `parse`: unescape a backtick and a newline inside double quotes [`1e6f897`](https://github.com/ljharb/shell-quote/commit/1e6f897e7dcfc0758be025abd56f010409562ba7)
+- [Fix] `parse`: a `#` only starts a comment at the beginning of a word [`92700dd`](https://github.com/ljharb/shell-quote/commit/92700dd999d60e07e316a58b8698f379ce2cf740)
+- [Perf] `parse`: build the chunker regex only when the escape changes [`7f43051`](https://github.com/ljharb/shell-quote/commit/7f43051be3b339a68b809347bc15de45d7f941db)
+- [Fix] `parse`: do not split words on unicode whitespace [`ddbe407`](https://github.com/ljharb/shell-quote/commit/ddbe40702cbf3580f9675396912901278e6e0467)
+- [Fix] `parse`: `splitUnquoted`: do not split an object returned by `env` [`89ba3fd`](https://github.com/ljharb/shell-quote/commit/89ba3fdd47cdbd1ffcaab3ad4fa128ebaf5036fc)
+- [Fix] `parse`: do not treat an escaped `*` or `?` as a glob [`055201d`](https://github.com/ljharb/shell-quote/commit/055201d2e65ef91276e140ddff11ab05de3a56d3)
+- [Tests] `parse`: pin that a throw while matching does not affect the next parse [`046fb8d`](https://github.com/ljharb/shell-quote/commit/046fb8dcafcbed89df6211d55a297f193d6ff6e3)
+- [Fix] `parse`: insert an object from `env` whole when it contains U+2028 or U+2029 [`082daa1`](https://github.com/ljharb/shell-quote/commit/082daa1cc7a3413e99c7fb39dba155acbf2e7f08)
+- [Dev Deps] update `@arethetypeswrong/cli`, `eslint`, `evalmd`, `npmignore`, `safe-publish-latest`, `tape` [`c94b797`](https://github.com/ljharb/shell-quote/commit/c94b797bec81653a57088f76446252e3dfc7531f)
+- [Tests] `quote`: remove a skipped test for Windows paths [`092bde4`](https://github.com/ljharb/shell-quote/commit/092bde448ddd2db87c908e907d1e4f8a5eb1b3bf)
+- [readme] warn against appending to `quote` output that contains a comment [`f087681`](https://github.com/ljharb/shell-quote/commit/f0876810406a259bdf6fc6f316f7bb16f89b1a33)
+
 ## [v1.12.0](https://github.com/ljharb/shell-quote/compare/v1.11.0...v1.12.0) - 2026-10-02
 
 ### Fixed
