@@ -333,7 +333,7 @@ function parseInternal(string, env, opts) {
 				sawQuote = true;
 			} else if (controlRE.test(c)) {
 				return /** @type {ControlOperator} */ ({ op: s });
-			} else if (c === BS) {
+			} else if (c === BS && i + 1 < s.length) { // like bash, a trailing escape character is literal
 				esc = true;
 			} else if (c === DS && s.charAt(i + 1) === SQ && closesAnsiC(s, i)) {
 				flushRun();
