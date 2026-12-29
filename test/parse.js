@@ -366,3 +366,18 @@ test('a throw while matching does not affect the next parse', function (t) {
 
 	t.end();
 });
+
+test('locale quoting', function (t) {
+	t.same(parse('$""'), [''], 'empty string');
+	t.same(parse('$"abc"'), ['abc'], 'plain string');
+	t.same(parse('a$"b c"d'), ['ab cd'], 'mid-token string');
+	t.same(parse('$"$X \\$X"', { X: 'y' }), ['y $X'], 'expands like a double-quoted string');
+	t.same(parse('$"*"'), ['*'], 'a quoted `*` is not a glob');
+	t.same(parse('$"a b" $X', { X: 'c d' }, { splitUnquoted: true }), ['a b', 'c', 'd'], 'with `splitUnquoted`');
+	t.same(parse('\\$"abc"'), ['$abc'], 'an escaped `$` is literal');
+	t.same(parse('$$"abc"', { $: '1' }), ['1abc'], '`$$` is a parameter');
+	t.same(parse('"a$"'), ['a$'], 'a `$` at the end of a double-quoted string is literal');
+	t.same(parse('\'$\'"abc"'), ['$abc'], 'a single-quoted `$` is literal');
+
+	t.end();
+});
