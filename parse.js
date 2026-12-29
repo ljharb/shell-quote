@@ -340,7 +340,7 @@ function parseInternal(string, env, opts) {
 				sawQuote = true;
 				out += expandAnsiC(s.slice(i + 2, ansiCAt.lastIndex - 1));
 				i = ansiCAt.lastIndex - 1;
-			} else if (c === DS) {
+			} else if (c === DS && s.charAt(i + 1) !== DQ) {
 				var value = parseEnvVar();
 				if (!ifs || startsWithToken.test(value)) {
 					append(value);
@@ -357,7 +357,7 @@ function parseInternal(string, env, opts) {
 						}
 					}
 				}
-			} else {
+			} else if (c !== DS) { // bash locale quoting, `$"..."`, is `"..."` when there is no translation
 				out += c;
 			}
 		}
