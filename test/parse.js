@@ -82,6 +82,20 @@ test('backslash escapes inside double quotes', function (t) {
 	t.end();
 });
 
+test('an escape character at the end of the input is literal', function (t) {
+	t.same(parse('a\\'), ['a\\'], 'at the end of a word');
+	t.same(parse('a \\'), ['a', '\\'], 'as a word');
+	t.same(parse('a\\\\\\'), ['a\\\\'], 'after an escaped backslash');
+	t.same(parse('"a b"\\'), ['a b\\'], 'after a quoted string');
+	t.same(parse('dir C:\\\\x\\'), ['dir', 'C:\\x\\'], 'at the end of a Windows path');
+	t.same(parse('$V\\', { V: 'b c' }), ['b c\\'], 'after a variable');
+	t.same(parse('$V\\', { V: 'b c' }, { splitUnquoted: true }), ['b', 'c\\'], 'after a split variable');
+	t.same(parse('a^', {}, { escape: '^' }), ['a^'], 'a custom escape character works the same way');
+	t.same(parse('a\\\n'), ['a'], 'a line continuation at the end is still removed');
+
+	t.end();
+});
+
 test('escaped glob characters are literal', function (t) {
 	t.same(parse('\\*'), ['*'], 'an escaped `*` is a plain string, not a glob');
 	t.same(parse('\\?'), ['?'], 'an escaped `?` is a plain string, not a glob');
