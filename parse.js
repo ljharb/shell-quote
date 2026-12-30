@@ -269,13 +269,14 @@ function parseInternal(string, env, opts) {
 			out = '';
 			isGlob = false;
 			sawObject = false;
+			sawQuote = false;
 		}
 
 		function flushRun() {
 			if (pendingNw === null) {
 				return;
 			}
-			if (pendingNw > 0 || out !== '' || sawObject) {
+			if (pendingNw > 0 || out !== '' || sawObject || sawQuote) {
 				pushWord();
 			}
 			for (var fe = 1; fe < pendingNw; fe += 1) {
@@ -363,7 +364,7 @@ function parseInternal(string, env, opts) {
 		}
 
 		flushRun();
-		if (out !== '' || !ifs || (sawQuote && words.length === 0)) {
+		if (out !== '' || !ifs || sawQuote) {
 			pushWord();
 		}
 		return words;
