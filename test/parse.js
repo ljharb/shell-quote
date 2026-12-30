@@ -214,6 +214,22 @@ test('splitUnquoted: field-splits unquoted variable expansion (#1)', function (t
 	t.end();
 });
 
+test('splitUnquoted: preserve quoted empty fields next to delimiters', function (t) {
+	var env = { T: 'a ', L: ' b', W: ' ', E: '' };
+	var opts = { splitUnquoted: true };
+
+	t.same(parse('$T""', env, opts), ['a', ''], 'empty double quotes after a trailing delimiter');
+	t.same(parse("''$L", env, opts), ['', 'b'], 'empty single quotes before a leading delimiter');
+	t.same(parse('$T""$L', env, opts), ['a', '', 'b'], 'empty quotes between two split expansions');
+	t.same(parse('$T"$E"', env, opts), ['a', ''], 'a quoted empty expansion after a delimiter');
+	t.same(parse("$T''$W", env, opts), ['a', ''], 'trailing whitespace preserves the quoted empty field');
+	t.same(parse("$T$''", env, opts), ['a', ''], 'an empty ANSI-C string after a delimiter');
+	t.same(parse('${T}""', { T: 'a:' }, { splitUnquoted: ':' }), ['a', ''], 'empty quotes after a non-whitespace delimiter');
+	t.same(parse('""$T', env, opts), ['a'], 'quotes in an earlier field do not add a trailing empty field');
+
+	t.end();
+});
+
 test('splitUnquoted: a string value is a custom IFS (#1)', function (t) {
 	function o(ifs) { return { splitUnquoted: ifs }; }
 
