@@ -112,3 +112,15 @@ test('an unbraced positional parameter is a single digit', function (t) {
 
 	t.end();
 });
+
+test('names on `Object.prototype` are not variables', function (t) {
+	t.same(parse('a $constructor b'), ['a', '', 'b'], 'without an `env`');
+	t.same(parse('a$toString', {}), ['a'], 'with an empty `env`');
+	t.same(parse('"${valueOf}"', {}), [''], 'braced and quoted');
+	t.same(parse('$__proto__', {}), [''], '`__proto__`');
+	t.same(parse('$constructor', { constructor: 'x' }), ['x'], 'an own property is a variable');
+	t.same(parse('$X', Object.create({ X: 'y' })), ['y'], 'other inherited properties still are');
+	t.same(parse('$constructor', function (key) { return '<' + key + '>'; }), ['<constructor>'], 'an `env` function is still called');
+
+	t.end();
+});

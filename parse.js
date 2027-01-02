@@ -74,8 +74,10 @@ function matchAll(s, r) {
  * @param {string} key
  */
 function getVar(env, pre, key) {
+	// a name like `constructor` is unset, unless `env` has its own
+	var isSet = typeof env === 'function' || !(key in Object.prototype) || Object.prototype.hasOwnProperty.call(env, key);
 	var r = typeof env === 'function' ? env(key) : env[key];
-	if (typeof r === 'undefined' && key != '') {
+	if ((typeof r === 'undefined' || !isSet) && key != '') {
 		r = '';
 	} else if (typeof r === 'undefined') {
 		r = '$';
